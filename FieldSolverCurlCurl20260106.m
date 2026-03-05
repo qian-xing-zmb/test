@@ -13,8 +13,8 @@ epsilon = c^2/mu0;
 % global Nr Nz zstart zend rstart rend dr dz dt t r z
 
 % 网格数
-higth = 16
-width = 32
+higth = 2
+width = 8
 % 格点数
 Nz = higth + 1
 Nr = width + 1
@@ -24,8 +24,8 @@ zend = Nz;
 rstart = 1;
 rend = Nr;
 % 网格尺寸
-dz = 0.08;
-dr = 0.08;
+dz = 0.01;
+dr = dz;
 % 时间间隔
 dt = 1e-9;
 t = (1:10000)*dt;
@@ -78,9 +78,9 @@ end
 %% 解析方法，主要用于和数值方法进行对比
 
 %dt间电流上升速值
-dj = 1;
+dj = 0;
 %外部源项坐标序号
-Nc = 12;
+Nc = 2;
 
 % 
 % %无限长螺线管
@@ -240,35 +240,39 @@ for i = 1 : rend
         
         if j==1 %轴向边界条件采用周期性边界条件
             %jd小于1（f,d,h），根据周期性边界条件将其影响计入j=zend的点的系数
-            d_index = (Nz-1)*Nr + i;%下
+            jd = Nz-1;
+%             %jd小于1（f,d,h），根据对称性边界条件将其影响计入j=zend的点的系数
+%             jd = Nz;
+            d_index = (jd-1)*Nr + i;%下
             d_index1 = 3*(d_index-1) + 1;%r方向
             d_index2 = d_index1 + 1; %z方向
             d_index3 = d_index1 + 2; %t方向
-            f_index = (Nz-1)*Nr + il;%左下
+            f_index = (jd-1)*Nr + il;%左下
             f_index1 = 3*(f_index-1) + 1;%r方向
             f_index2 = f_index1 + 1; %z方向
             f_index3 = f_index1 + 2; %t方向
-            h_index = (Nz-1)*Nr + ir;%右下
+            h_index = (jd-1)*Nr + ir;%右下
             h_index1 = 3*(h_index-1) + 1;%r方向
             h_index2 = h_index1 + 1; %z方向
-            h_index3 = h_index1 + 2; %t方向
-            jd = zend;
+            h_index3 = h_index1 + 2; %t方向            
             
         elseif j==zend
             %ju大于zend'（g,e,i），根据周期性边界条件将其影响计入j=1的点的系数
-            e_index = (1-1)*Nr + i;%上
+            ju = 1+1;
+%             %ju大于zend'（g,e,i），根据对称性边界条件将其影响计入j=1的点的系数
+%             ju = 1;
+            e_index = (ju-1)*Nr + i;%上
             e_index1 = 3*(e_index-1) + 1;%r方向
             e_index2 = e_index1 + 1; %z方向
             e_index3 = e_index1 + 2; %t方向
-            g_index = (1-1)*Nr + il;%左上
+            g_index = (ju-1)*Nr + il;%左上
             g_index1 = 3*(g_index-1) + 1;%r方向
             g_index2 = g_index1 + 1; %z方向
             g_index3 = g_index1 + 2; %t方向        
-            i_index = (1-1)*Nr + ir;%右上
+            i_index = (ju-1)*Nr + ir;%右上
             i_index1 = 3*(i_index-1) + 1;%r方向
             i_index2 = i_index1 + 1; %z方向
             i_index3 = i_index1 + 2; %t方向
-            ju = 1;
         end
         
         %% 系数矩阵计算
@@ -358,7 +362,7 @@ for i = 1 : rend
 %             %t方向的系数，行为index3的系数
 %             %这里只用计算Laplace那部分,index3为CurlCurl第index3行，为（j，i）点处theta方向的源
 %             %c点取消
-% %             CurlCurl(b_index3,c_index3) = (i-1+1/2)/(i-1)/dr^2;
+% %             CurlCurl(b_index3,c_index3) = CurlCurl(b_index3,c_index3) + (i-1+1/2)/(i-1)/dr^2;
 %             CurlCurl(b_index3,a_index3) = (i-1-1/2)/(i-1)/dr^2;
 %             CurlCurl(b_index3,e_index3) = 1/dz^2;
 %             CurlCurl(b_index3,d_index3) = 1/dz^2;
@@ -366,9 +370,9 @@ for i = 1 : rend
             
 
             %定值边界条件
-            CurlCurl(b_index1,b_index1) = -1; %子矩阵为单位对角矩阵
-            CurlCurl(b_index2,b_index2) = -1; %后面对CurCurl取负号，但对于边界条件为系数为1，因此这里提前反号
-            CurlCurl(b_index3,b_index3) = -1; %后面对CurCurl取负号，但对于边界条件为系数为1，因此这里提前反号 
+            CurlCurl(b_index1,b_index1) = CurlCurl(b_index1,b_index1) + -1; %子矩阵为单位对角矩阵
+            CurlCurl(b_index2,b_index2) = CurlCurl(b_index2,b_index2) + -1; %后面对CurCurl取负号，但对于边界条件为系数为1，因此这里提前反号
+            CurlCurl(b_index3,b_index3) = CurlCurl(b_index3,b_index3) + -1; %后面对CurCurl取负号，但对于边界条件为系数为1，因此这里提前反号 
 
 
         
@@ -378,10 +382,10 @@ for i = 1 : rend
             %il = i -1 = 0
             %先计算Laplace那部分,b_index1为CurlCurl第b_index1行，与E数列相乘后等于S数列第b_index1行，为（j，i）点处r方向的源
             %CurlCurl(b_index1,a_index1) = (i-1+1/2-1/2)/(i-1+1/2)/dr^2;%此项为0，b点系数中对应的项的系数也为0
-            CurlCurl(b_index1,c_index1) = (i-1+1/2+1/2)/(i-1+1/2)/dr^2;%i+1/2
-            CurlCurl(b_index1,e_index1) = 1/dz^2;
-            CurlCurl(b_index1,d_index1) = 1/dz^2;
-            CurlCurl(b_index1,b_index1) = -(CurlCurl(b_index1,c_index1) + CurlCurl(b_index1, d_index1) + CurlCurl(b_index1, e_index1))-1/((i-1+1/2)*dr)^2;
+            CurlCurl(b_index1,c_index1) = CurlCurl(b_index1,c_index1) + (i-1+1/2+1/2)/(i-1+1/2)/dr^2;%i+1/2
+            CurlCurl(b_index1,e_index1) = CurlCurl(b_index1,e_index1) + 1/dz^2;
+            CurlCurl(b_index1,d_index1) = CurlCurl(b_index1,d_index1) + 1/dz^2;
+            CurlCurl(b_index1,b_index1) = CurlCurl(b_index1,b_index1) + -((i-1+1/2+1/2)/(i-1+1/2)/dr^2 + 1/dz^2 + 1/dz^2)-1/((i-1+1/2)*dr)^2;
             %再加上散度的梯度那部分
             %Yee,Er在r方向边心，a点对应的与b点的Er值，mu值和半径r值关于中心轴对称，
             %同时在系数矩阵中缺少此时a，g,f的系数，因此需要将这些系数的取消带来的影响也写入其它系数中
@@ -397,24 +401,24 @@ for i = 1 : rend
             CurlCurl(b_index1,e_index1) = CurlCurl(b_index1,e_index1) - mu{ju,i}(2,1)*1/4/dr/dz;
             %其它项不变,但il要变为i
             CurlCurl(b_index1,c_index1) = CurlCurl(b_index1,c_index1) + mu{j,ir}(1,1)*2*(ir+1/2-1)/(ir+1/2-1+i+1/2-1)/dr^2;%与E1相乘的项，右
-            CurlCurl(b_index1,i_index1) = mu{ju,ir}(2,1)*1/4/dr/dz;%右上角,与E1相乘的项            
-            CurlCurl(b_index1,h_index1) = -mu{jd,ir}(2,1)*1/4/dr/dz;%右下角,与E1相乘的项
+            CurlCurl(b_index1,i_index1) = CurlCurl(b_index1,i_index1) + mu{ju,ir}(2,1)*1/4/dr/dz;%右上角,与E1相乘的项            
+            CurlCurl(b_index1,h_index1) = CurlCurl(b_index1,h_index1) + -mu{jd,ir}(2,1)*1/4/dr/dz;%右下角,与E1相乘的项
             
             %Ez在中心对称轴两侧（ir和il）是相等的;
             %下面把Ez的系数列出来,和“2”有关的
             %取消a2系数，由于此时Ez(il)=Ez(ir),直接在系数c2中加上和a2对应的项
             %CurlCurl(b_index1,a_index2) = mu{j,il}(1,2)*2*(il-1)/(il-1+i-1)/dr^2;%与E2相乘的项,
-            CurlCurl(b_index1,c_index2) = mu{j,ir}(1,2)*2*(ir-1)/(ir-1+i-1)/dr^2 + mu{j,ir}(1,2)*2*(ir-1)/(ir-1+i-1)/dr^2;%与E2相乘的项
+            CurlCurl(b_index1,c_index2) = CurlCurl(b_index1,c_index2) + mu{j,ir}(1,2)*2*(ir-1)/(ir-1+i-1)/dr^2 + mu{j,ir}(1,2)*2*(ir-1)/(ir-1+i-1)/dr^2;%与E2相乘的项
             %取消f2系数，但由于此时Er(il)=Er(ir)，可以将其影响转移到h2中，这会使得h2为零
             %CurlCurl(b_index1,f_index2) = mu{jd,il}(2,2)*1/4/dr/dz;
             %CurlCurl(b_index1,h_index2) = -mu{jd,ir}(2,2)*1/4/dr/dz + mu{jd,ir}(2,2)*1/4/dr/dz;
-            CurlCurl(b_index1,h_index2) = 0;
+            CurlCurl(b_index1,h_index2) = CurlCurl(b_index1,h_index2) + 0;
             %取消g2系数，但由于此时Er(il)=Er(ir)，可以将其影响转移到i2中,这会使得i2为零            
             %CurlCurl(b_index1,g_index2) = -mu{ju,il}(2,2)*1/4/dr/dz;
             %CurlCurl(b_index1,i_index2) = mu{ju,ir}(2,2)*1/4/dr/dz + -mu{ju,ir}(2,2)*1/4/dr/dz;
-            CurlCurl(b_index1,i_index2) = 0;
+            CurlCurl(b_index1,i_index2) = CurlCurl(b_index1,i_index2) + 0;
             %其它项不变,但要将il变为ir          
-            CurlCurl(b_index1,b_index2) = -mu{j,i}(1,2)*(2*(i-1)/(ir-1+i-1)+2*(i-1)/(ir-1+i-1))/dr^2;%与E2相乘的项项
+            CurlCurl(b_index1,b_index2) = CurlCurl(b_index1,b_index2) + -mu{j,i}(1,2)*(2*(i-1)/(ir-1+i-1)+2*(i-1)/(ir-1+i-1))/dr^2;%与E2相乘的项项
             
             
             %但是角向的Etheta在中心轴两侧（ir和il）应该是相反的，中心轴处（i）为0，也就是说为拐点
@@ -422,15 +426,15 @@ for i = 1 : rend
             %取消a3系数，由于此时Et(il)= -Et(ir),，可以将其影响转移到c3中,这会使得c3为零   
             %CurlCurl(b_index1,a_index3) = mu{j,il}(1,3)*2*(il-1)/(il-1+i-1)/dr^2;%与E3相乘的项
             %CurlCurl(b_index1,c_index3) = mu{j,ir}(1,3)*2*(ir-1)/(ir-1+i-1)/dr^2 - mu{j,il}(1,3)*2*(ir-1)/(ir-1+i-1)/dr^2;%与E3相乘的项
-            CurlCurl(b_index1,c_index3) = 0;
+            CurlCurl(b_index1,c_index3) = CurlCurl(b_index1,c_index3) + 0;
             %取消f3系数，但由于此时Et(il)= -Et(ir)，可以将其影响转移到h3中
             %CurlCurl(b_index1,f_index3) = mu{jd,il}(2,3)*1/4/dr/dz;
-            CurlCurl(b_index1,h_index3) = -mu{jd,ir}(2,3)*1/4/dr/dz - mu{jd,ir}(2,3)*1/4/dr/dz;
+            CurlCurl(b_index1,h_index3) = CurlCurl(b_index1,h_index3) + -mu{jd,ir}(2,3)*1/4/dr/dz - mu{jd,ir}(2,3)*1/4/dr/dz;
             %取消g3系数，但由于此时Et(il)= -Et(ir)，可以将其影响转移到i3中
             %CurlCurl(b_index1,g_index3) = -mu{ju,il}(2,3)*1/4/dr/dz;
-            CurlCurl(b_index1,i_index3) = mu{ju,ir}(2,3)*1/4/dr/dz + mu{ju,ir}(2,3)*1/4/dr/dz;
+            CurlCurl(b_index1,i_index3) = CurlCurl(b_index1,i_index3) + mu{ju,ir}(2,3)*1/4/dr/dz + mu{ju,ir}(2,3)*1/4/dr/dz;
             %其它项不变,但要将il变为ir            
-            CurlCurl(b_index1,b_index3) = -mu{j,i}(1,3)*(2*(i-1)/(ir-1+i-1)+2*(i-1)/(ir-1+i-1))/dr^2;%与E3相乘的项
+            CurlCurl(b_index1,b_index3) = CurlCurl(b_index1,b_index3) + -mu{j,i}(1,3)*(2*(i-1)/(ir-1+i-1)+2*(i-1)/(ir-1+i-1))/dr^2;%与E3相乘的项
            
             
  
@@ -443,34 +447,34 @@ for i = 1 : rend
             %如果按照a和c点的Ez方向相同，a和c点系数相加到c，虽然此时ri=0，但分母ri-1/2和ri+1/2之和也为0，两者比为2，保留在c的系数里
             % CurlCurl(b_index2,c_index2) = (i-1+1/2)/(i-1)/dr^2;
             % CurlCurl(b_index2,a_index2) = (i-1-1/2)/(i-1)/dr^2;
-            CurlCurl(b_index2,c_index2) = 2*1/dr^2;
-            CurlCurl(b_index2,e_index2) = 1/dz^2;
-            CurlCurl(b_index2,d_index2) = 1/dz^2;
-            CurlCurl(b_index2,b_index2) = -(CurlCurl(b_index2,c_index2) + CurlCurl(b_index2, d_index2) + CurlCurl(b_index2, e_index2));
+            CurlCurl(b_index2,c_index2) = CurlCurl(b_index2,c_index2) + 2*1/dr^2;
+            CurlCurl(b_index2,e_index2) = CurlCurl(b_index2,e_index2) + 1/dz^2;
+            CurlCurl(b_index2,d_index2) = CurlCurl(b_index2,d_index2) + 1/dz^2;
+            CurlCurl(b_index2,b_index2) = CurlCurl(b_index2,b_index2) + -(2*1/dr^2 + 1/dz^2 + 1/dz^2);
             
             %再加上散度的梯度那部分
             %Yee,Er在r方向边心，il点对应的与i点的Er值，mu值和半径r值关于中心轴对称，下面先列Er系数
             %取消g1系数，由于此时Er(il)=Er(i),，可以将其影响转移到e1中
             %CurlCurl(b_index2,g_index1) = -mu{ju,il}(1,1)*(il+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,左上角
-            CurlCurl(b_index2,e_index1) = mu{ju,i}(2,1)/dz^2 - mu{ju,i}(1,1)*(i+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,上
+            CurlCurl(b_index2,e_index1) = CurlCurl(b_index2,e_index1) + mu{ju,i}(2,1)/dz^2 - mu{ju,i}(1,1)*(i+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,上
             %取消f1系数，由于此时Er(il)=Er(i),，可以将其影响转移到d1中
             %CurlCurl(b_index2,f_index1) = mu{jd,il}(1,1)*(il+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,左下角
-            CurlCurl(b_index2,d_index1) = mu{jd,i}(2,1)/dz^2 + mu{jd,i}(1,1)*(i+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项，下
+            CurlCurl(b_index2,d_index1) = CurlCurl(b_index2,d_index1) + mu{jd,i}(2,1)/dz^2 + mu{jd,i}(1,1)*(i+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项，下
             %其它项不变
-            CurlCurl(b_index2,b_index1) = -mu{j,i}(2,1)*2/dz^2;%与E1相乘的项,中
-            CurlCurl(b_index2,i_index1) = mu{ju,ir}(1,1)*(ir+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,右上角
-            CurlCurl(b_index2,h_index1) = -mu{jd,ir}(1,1)*(ir+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,右下角
+            CurlCurl(b_index2,b_index1) = CurlCurl(b_index2,b_index1) + -mu{j,i}(2,1)*2/dz^2;%与E1相乘的项,中
+            CurlCurl(b_index2,i_index1) = CurlCurl(b_index2,i_index1) + mu{ju,ir}(1,1)*(ir+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,右上角
+            CurlCurl(b_index2,h_index1) = CurlCurl(b_index2,h_index1) + -mu{jd,ir}(1,1)*(ir+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,右下角
             
             %Ez在中心对称轴两侧（ir和il）是相等的;
             %下面把Ez的系数列出来,和“2”有关的
             %取消g2系数，由于此时Ez(il)=Ez(ir),，可以将其影响转移到i2中，也就等于0
             %CurlCurl(b_index2,g_index2) = -mu{ju,il}(1,2)*(il-1)/(i-1)/4/dr/dz;
             %CurlCurl(b_index2,i_index2) = mu{ju,ir}(1,2)*(ir-1)/(i-1)/4/dr/dz - mu{ju,ir}(1,2)*(ir-1)/(i-1)/4/dr/dz;%与E2相乘的项
-            CurlCurl(b_index2,i_index2) = 0;
+            CurlCurl(b_index2,i_index2) = CurlCurl(b_index2,i_index2) + 0;
             %取消f2系数，由于此时Ez(il)=Ez(ir)，可以将其影响转移到h2中，也就等于0
             %CurlCurl(b_index2,f_index2) = mu{jd,il}(1,2)*(il-1)/(i-1)/4/dr/dz;%左下角
             %CurlCurl(b_index2,h_index2) = -mu{jd,ir}(1,2)*(ir-1)/(i-1)/4/dr/dz + mu{jd,ir}(1,2)*(ir-1)/(i-1)/4/dr/dz;
-            CurlCurl(b_index2,h_index2) = 0;
+            CurlCurl(b_index2,h_index2) = CurlCurl(b_index2,h_index2) + 0;
             %其它项不变
             CurlCurl(b_index2,b_index2) = CurlCurl(b_index2,b_index2) - mu{j,i}(2,2)*2/dz^2;
             CurlCurl(b_index2,e_index2) = CurlCurl(b_index2,e_index2) + mu{ju,i}(2,2)/dz^2;%与E2相乘的项
@@ -483,12 +487,12 @@ for i = 1 : rend
             %CurlCurl(b_index2,g_index3) = -mu{ju,il}(1,3)*(il-1)/(i-1)/4/dr/dz;
             %CurlCurl(b_index2,i_index3) = mu{ju,ir}(1,3)*(ir-1)/(i-1)/4/dr/dz + mu{ju,ir}(1,3)*(ir-1)/(i-1)/4/dr/dz;
             %但在中心轴会于到i-1=0的问题，也就半径为0，出现奇点。这是需要重新推导差分式，并利用中心轴处的Etheta=0的性质和1/r一起消去，可参考文档FieldSolver。
-            CurlCurl(b_index2,i_index3) = mu{ju,ir}(1,3)/4/dr/dz + mu{ju,ir}(1,3)/4/dr/dz;
+            CurlCurl(b_index2,i_index3) = CurlCurl(b_index2,i_index3) + mu{ju,ir}(1,3)/4/dr/dz + mu{ju,ir}(1,3)/4/dr/dz;
             %取消f3系数，由于此时Et(il)= -Et(ir)，可以将其影响转移到h3中
             %CurlCurl(b_index2,f_index3) = mu{jd,il}(1,3)*(il-1)/(i-1)/4/dr/dz;%左下角
             %CurlCurl(b_index2,h_index3) = -mu{jd,ir}(1,3)*(ir-1)/(i-1)/4/dr/dz - mu{jd,ir}(1,3)*(ir-1)/(i-1)/4/dr/dz; 
             %但在中心轴会于到i-1=0的问题，也就半径为0，出现奇点。这是需要重新推导差分式，并利用中心轴处的Etheta=0的性质和1/r一起消去，可参考文档FieldSolver。
-            CurlCurl(b_index2,h_index3) = -mu{jd,ir}(1,3)/4/dr/dz - mu{jd,ir}(1,3)/4/dr/dz; 
+            CurlCurl(b_index2,h_index3) = CurlCurl(b_index2,h_index3) + -mu{jd,ir}(1,3)/4/dr/dz - mu{jd,ir}(1,3)/4/dr/dz; 
             %其它项不变
             CurlCurl(b_index2,b_index3) = CurlCurl(b_index2,b_index3) - mu{j,i}(2,3)*2/dz^2;
             CurlCurl(b_index2,e_index3) = CurlCurl(b_index2,e_index3) + mu{ju,i}(2,3)/dz^2;%与E2相乘的项
@@ -515,7 +519,7 @@ for i = 1 : rend
 %             CurlCurl(b_index3,c_index3) = 0;%i+1/2
 %             CurlCurl(b_index3,e_index3) = 0;
 %             CurlCurl(b_index3,d_index3) = 0;
-            CurlCurl(b_index3,b_index3) = -1; %后面对CurCurl取负号，但对于边界条件为系数为1，因此这里提前反号
+            CurlCurl(b_index3,b_index3) = CurlCurl(b_index3,b_index3) + -1; %后面对CurCurl取负号，但对于边界条件为系数为1，因此这里提前反号
 %             S(b_index3) = 0;
             
 %         elseif i==rend %
@@ -546,77 +550,77 @@ for i = 1 : rend
             %如果要用yee网格，下列Er量（a1,b1,...）系数表达式中r的值要加1/2，参考中心轴边界的处理
             %r方向的系数，在CurlCurl中是第index1行的系数
             %先计算Laplace那部分,index1为CurlCurl第index1行，与E数列相乘后等于S数列第index1行，为（j，i）点处r方向的源
-            CurlCurl(b_index1,c_index1) = (i-1+1/2+1/2)/(i-1+1/2)/dr^2;%与E1相乘的项
-            CurlCurl(b_index1,a_index1) = (i-1+1/2-1/2)/(i-1+1/2)/dr^2;            
-            CurlCurl(b_index1,e_index1) = 1/dz^2;
-            CurlCurl(b_index1,d_index1) = 1/dz^2;
-            CurlCurl(b_index1,b_index1) = -(CurlCurl(b_index1, a_index1) + CurlCurl(b_index1, c_index1) + CurlCurl(b_index1, d_index1) + CurlCurl(b_index1, e_index1))-1/((i-1+1/2)*dr)^2;%中
+            CurlCurl(b_index1,c_index1) = CurlCurl(b_index1,c_index1) + (i-1+1/2+1/2)/(i-1+1/2)/dr^2;%与E1相乘的项
+            CurlCurl(b_index1,a_index1) = CurlCurl(b_index1,a_index1) + (i-1+1/2-1/2)/(i-1+1/2)/dr^2;            
+            CurlCurl(b_index1,e_index1) = CurlCurl(b_index1,e_index1) + 1/dz^2;
+            CurlCurl(b_index1,d_index1) = CurlCurl(b_index1,d_index1) + 1/dz^2;
+            CurlCurl(b_index1,b_index1) = CurlCurl(b_index1,b_index1) + -((i-1+1/2+1/2)/(i-1+1/2)/dr^2 + (i-1+1/2-1/2)/(i-1+1/2)/dr^2 + 1/dz^2 + 1/dz^2)-1/((i-1+1/2)*dr)^2;%中
             
             %再加上散度的梯度那部分
             CurlCurl(b_index1,c_index1) = CurlCurl(b_index1,c_index1) + mu{j,ir}(1,1)*2*(ir+1/2-1)/(ir+1/2-1+i+1/2-1)/dr^2;%与E1相乘的项，右
-            CurlCurl(b_index1,c_index2) = mu{j,ir}(1,2)*2*(ir-1)/(ir-1+i-1)/dr^2;%与E2相乘的项
-            CurlCurl(b_index1,c_index3) = mu{j,ir}(1,3)*2*(ir-1)/(ir-1+i-1)/dr^2;%与E3相乘的项
+            CurlCurl(b_index1,c_index2) = CurlCurl(b_index1,c_index2) + mu{j,ir}(1,2)*2*(ir-1)/(ir-1+i-1)/dr^2;%与E2相乘的项
+            CurlCurl(b_index1,c_index3) = CurlCurl(b_index1,c_index3) + mu{j,ir}(1,3)*2*(ir-1)/(ir-1+i-1)/dr^2;%与E3相乘的项
             CurlCurl(b_index1,a_index1) = CurlCurl(b_index1,a_index1) + mu{j,il}(1,1)*2*(il+1/2-1)/(il+1/2-1+i+1/2-1)/dr^2;%与E1相乘的项，左
-            CurlCurl(b_index1,a_index2) = mu{j,il}(1,2)*2*(il-1)/(il-1+i-1)/dr^2;%与E2相乘的项
-            CurlCurl(b_index1,a_index3) = mu{j,il}(1,3)*2*(il-1)/(il-1+i-1)/dr^2;%与E3相乘的项
+            CurlCurl(b_index1,a_index2) = CurlCurl(b_index1,a_index2) + mu{j,il}(1,2)*2*(il-1)/(il-1+i-1)/dr^2;%与E2相乘的项
+            CurlCurl(b_index1,a_index3) = CurlCurl(b_index1,a_index3) + mu{j,il}(1,3)*2*(il-1)/(il-1+i-1)/dr^2;%与E3相乘的项
             CurlCurl(b_index1,b_index1) = CurlCurl(b_index1,b_index1) - mu{j,i}(1,1)*2*((i+1/2-1)/(ir+1/2-1+i+1/2-1)+(i+1/2-1)/(il+1/2-1+i+1/2-1))/dr^2;%与E1相乘的项，中
-            CurlCurl(b_index1,b_index2) = -mu{j,i}(1,2)*(2*(i-1)/(ir-1+i-1)+2*(i-1)/(il-1+i-1))/dr^2;%与E2相乘的项
-            CurlCurl(b_index1,b_index3) = -mu{j,i}(1,3)*(2*(i-1)/(ir-1+i-1)+2*(i-1)/(il-1+i-1))/dr^2;%与E3相乘的项
-            CurlCurl(b_index1,f_index1) = mu{jd,il}(2,1)*1/4/dr/dz;%左下角,与E1相乘的项
-            CurlCurl(b_index1,f_index2) = mu{jd,il}(2,2)*1/4/dr/dz;
-            CurlCurl(b_index1,f_index3) = mu{jd,il}(2,3)*1/4/dr/dz;
-            CurlCurl(b_index1,i_index1) = mu{ju,ir}(2,1)*1/4/dr/dz;%右上角,与E1相乘的项
-            CurlCurl(b_index1,i_index2) = mu{ju,ir}(2,2)*1/4/dr/dz;
-            CurlCurl(b_index1,i_index3) = mu{ju,ir}(2,3)*1/4/dr/dz;
-            CurlCurl(b_index1,g_index1) = -mu{ju,il}(2,1)*1/4/dr/dz;%左上角,与E1相乘的项
-            CurlCurl(b_index1,g_index2) = -mu{ju,il}(2,2)*1/4/dr/dz;
-            CurlCurl(b_index1,g_index3) = -mu{ju,il}(2,3)*1/4/dr/dz;
-            CurlCurl(b_index1,h_index1) = -mu{jd,ir}(2,1)*1/4/dr/dz;%右下角,与E1相乘的项
-            CurlCurl(b_index1,h_index2) = -mu{jd,ir}(2,2)*1/4/dr/dz;
-            CurlCurl(b_index1,h_index3) = -mu{jd,ir}(2,3)*1/4/dr/dz;
+            CurlCurl(b_index1,b_index2) = CurlCurl(b_index1,b_index2) + -mu{j,i}(1,2)*(2*(i-1)/(ir-1+i-1)+2*(i-1)/(il-1+i-1))/dr^2;%与E2相乘的项
+            CurlCurl(b_index1,b_index3) = CurlCurl(b_index1,b_index3) + -mu{j,i}(1,3)*(2*(i-1)/(ir-1+i-1)+2*(i-1)/(il-1+i-1))/dr^2;%与E3相乘的项
+            CurlCurl(b_index1,f_index1) = CurlCurl(b_index1,f_index1) + mu{jd,il}(2,1)*1/4/dr/dz;%左下角,与E1相乘的项
+            CurlCurl(b_index1,f_index2) = CurlCurl(b_index1,f_index2) + mu{jd,il}(2,2)*1/4/dr/dz;
+            CurlCurl(b_index1,f_index3) = CurlCurl(b_index1,f_index3) + mu{jd,il}(2,3)*1/4/dr/dz;
+            CurlCurl(b_index1,i_index1) = CurlCurl(b_index1,i_index1) + mu{ju,ir}(2,1)*1/4/dr/dz;%右上角,与E1相乘的项
+            CurlCurl(b_index1,i_index2) = CurlCurl(b_index1,i_index2) + mu{ju,ir}(2,2)*1/4/dr/dz;
+            CurlCurl(b_index1,i_index3) = CurlCurl(b_index1,i_index3) + mu{ju,ir}(2,3)*1/4/dr/dz;
+            CurlCurl(b_index1,g_index1) = CurlCurl(b_index1,g_index1) -mu{ju,il}(2,1)*1/4/dr/dz;%左上角,与E1相乘的项
+            CurlCurl(b_index1,g_index2) = CurlCurl(b_index1,g_index2) -mu{ju,il}(2,2)*1/4/dr/dz;
+            CurlCurl(b_index1,g_index3) = CurlCurl(b_index1,g_index3) -mu{ju,il}(2,3)*1/4/dr/dz;
+            CurlCurl(b_index1,h_index1) = CurlCurl(b_index1,h_index1) + -mu{jd,ir}(2,1)*1/4/dr/dz;%右下角,与E1相乘的项
+            CurlCurl(b_index1,h_index2) = CurlCurl(b_index1,h_index2) + -mu{jd,ir}(2,2)*1/4/dr/dz;
+            CurlCurl(b_index1,h_index3) = CurlCurl(b_index1,h_index3) + -mu{jd,ir}(2,3)*1/4/dr/dz;
             
             % %设置b点的源项
             % S(b_index1) = 0;
             
             %z方向的系数，行为index2的系数
             %先计算Laplace那部分,index2为CurlCurl第index2行，与E数列相乘后等于S数列第index2行，为（j，i）点处z方向的源
-            CurlCurl(b_index2,c_index2) = (i-1+1/2)/(i-1)/dr^2;
-            CurlCurl(b_index2,a_index2) = (i-1-1/2)/(i-1)/dr^2;
-            CurlCurl(b_index2,e_index2) = 1/dz^2;
-            CurlCurl(b_index2,d_index2) = 1/dz^2;
-            CurlCurl(b_index2,b_index2) = -(CurlCurl(b_index2, a_index2) + CurlCurl(b_index2, c_index2) + CurlCurl(b_index2, d_index2) + CurlCurl(b_index2, e_index2));
+            CurlCurl(b_index2,c_index2) = CurlCurl(b_index2,c_index2) + (i-1+1/2)/(i-1)/dr^2;
+            CurlCurl(b_index2,a_index2) = CurlCurl(b_index2,a_index2) + (i-1-1/2)/(i-1)/dr^2;
+            CurlCurl(b_index2,e_index2) = CurlCurl(b_index2,e_index2) + 1/dz^2;
+            CurlCurl(b_index2,d_index2) = CurlCurl(b_index2,d_index2) + 1/dz^2;
+            CurlCurl(b_index2,b_index2) = CurlCurl(b_index2,b_index2) + -((i-1+1/2)/(i-1)/dr^2 + (i-1-1/2)/(i-1)/dr^2 + 1/dz^2 + 1/dz^2);
 
             %再加上散度的梯度那部分
-            CurlCurl(b_index2,e_index1) = mu{ju,i}(2,1)/dz^2;%与E1相乘的项,上
+            CurlCurl(b_index2,e_index1) = CurlCurl(b_index2,e_index1) + mu{ju,i}(2,1)/dz^2;%与E1相乘的项,上
             CurlCurl(b_index2,e_index2) = CurlCurl(b_index2,e_index2) + mu{ju,i}(2,2)/dz^2;%与E2相乘的项
-            CurlCurl(b_index2,e_index3) = mu{ju,i}(2,3)/dz^2;%与E3相乘的项
-            CurlCurl(b_index2,d_index1) = mu{jd,i}(2,1)/dz^2;%与E1相乘的项，下
+            CurlCurl(b_index2,e_index3) = CurlCurl(b_index2,e_index3) + mu{ju,i}(2,3)/dz^2;%与E3相乘的项
+            CurlCurl(b_index2,d_index1) = CurlCurl(b_index2,d_index1) + mu{jd,i}(2,1)/dz^2;%与E1相乘的项，下
             CurlCurl(b_index2,d_index2) = CurlCurl(b_index2,d_index2) + mu{jd,i}(2,2)/dz^2;%与E2相乘的项
-            CurlCurl(b_index2,d_index3) = mu{jd,i}(2,3)/dz^2;%与E3相乘的项
-            CurlCurl(b_index2,b_index1) = -mu{j,i}(2,1)*2/dz^2;%与E1相乘的项,中
+            CurlCurl(b_index2,d_index3) = CurlCurl(b_index2,d_index3) + mu{jd,i}(2,3)/dz^2;%与E3相乘的项
+            CurlCurl(b_index2,b_index1) = CurlCurl(b_index2,b_index1) + -mu{j,i}(2,1)*2/dz^2;%与E1相乘的项,中
             CurlCurl(b_index2,b_index2) = CurlCurl(b_index2,b_index2) - mu{j,i}(2,2)*2/dz^2;
-            CurlCurl(b_index2,b_index3) = -mu{j,i}(2,3)*2/dz^2;
-            CurlCurl(b_index2,f_index1) = mu{jd,il}(1,1)*(il+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,左下角
-            CurlCurl(b_index2,f_index2) = mu{jd,il}(1,2)*(il-1)/(i-1)/4/dr/dz;%左下角
-            CurlCurl(b_index2,f_index3) = mu{jd,il}(1,3)*(il-1)/(i-1)/4/dr/dz;%左下角
-            CurlCurl(b_index2,i_index1) = mu{ju,ir}(1,1)*(ir+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,右上角
-            CurlCurl(b_index2,i_index2) = mu{ju,ir}(1,2)*(ir-1)/(i-1)/4/dr/dz;
-            CurlCurl(b_index2,i_index3) = mu{ju,ir}(1,3)*(ir-1)/(i-1)/4/dr/dz;
-            CurlCurl(b_index2,g_index1) = -mu{ju,il}(1,1)*(il+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,左上角
-            CurlCurl(b_index2,g_index2) = -mu{ju,il}(1,2)*(il-1)/(i-1)/4/dr/dz;
-            CurlCurl(b_index2,g_index3) = -mu{ju,il}(1,3)*(il-1)/(i-1)/4/dr/dz;
-            CurlCurl(b_index2,h_index1) = -mu{jd,ir}(1,1)*(ir+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,右下角
-            CurlCurl(b_index2,h_index2) = -mu{jd,ir}(1,2)*(ir-1)/(i-1)/4/dr/dz;
-            CurlCurl(b_index2,h_index3) = -mu{jd,ir}(1,3)*(ir-1)/(i-1)/4/dr/dz;   
+            CurlCurl(b_index2,b_index3) = CurlCurl(b_index2,b_index3) -mu{j,i}(2,3)*2/dz^2;
+            CurlCurl(b_index2,f_index1) = CurlCurl(b_index2,f_index1) + mu{jd,il}(1,1)*(il+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,左下角
+            CurlCurl(b_index2,f_index2) = CurlCurl(b_index2,f_index2) + mu{jd,il}(1,2)*(il-1)/(i-1)/4/dr/dz;%左下角
+            CurlCurl(b_index2,f_index3) = CurlCurl(b_index2,f_index3) + mu{jd,il}(1,3)*(il-1)/(i-1)/4/dr/dz;%左下角
+            CurlCurl(b_index2,i_index1) = CurlCurl(b_index2,i_index1) + mu{ju,ir}(1,1)*(ir+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,右上角
+            CurlCurl(b_index2,i_index2) = CurlCurl(b_index2,i_index2) + mu{ju,ir}(1,2)*(ir-1)/(i-1)/4/dr/dz;
+            CurlCurl(b_index2,i_index3) = CurlCurl(b_index2,i_index3) + mu{ju,ir}(1,3)*(ir-1)/(i-1)/4/dr/dz;
+            CurlCurl(b_index2,g_index1) = CurlCurl(b_index2,g_index1) -mu{ju,il}(1,1)*(il+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,左上角
+            CurlCurl(b_index2,g_index2) = CurlCurl(b_index2,g_index2) -mu{ju,il}(1,2)*(il-1)/(i-1)/4/dr/dz;
+            CurlCurl(b_index2,g_index3) = CurlCurl(b_index2,g_index3) -mu{ju,il}(1,3)*(il-1)/(i-1)/4/dr/dz;
+            CurlCurl(b_index2,h_index1) = CurlCurl(b_index2,h_index1) + -mu{jd,ir}(1,1)*(ir+1/2-1)/(i+1/2-1)/4/dr/dz;%与E1相乘的项,右下角
+            CurlCurl(b_index2,h_index2) = CurlCurl(b_index2,h_index2) + -mu{jd,ir}(1,2)*(ir-1)/(i-1)/4/dr/dz;
+            CurlCurl(b_index2,h_index3) = CurlCurl(b_index2,h_index3) + -mu{jd,ir}(1,3)*(ir-1)/(i-1)/4/dr/dz;   
             % S(b_index2) = 0;
             
             %t方向的系数，行为index3的系数
             %这里只用计算Laplace那部分,index3为CurlCurl第index3行，为（j，i）点处theta方向的源
-            CurlCurl(b_index3,c_index3) = (i-1+1/2)/(i-1)/dr^2;
-            CurlCurl(b_index3,a_index3) = (i-1-1/2)/(i-1)/dr^2;
-            CurlCurl(b_index3,e_index3) = 1/dz^2;
-            CurlCurl(b_index3,d_index3) = 1/dz^2;
-            CurlCurl(b_index3,b_index3) = -(CurlCurl(b_index3, a_index3) + CurlCurl(b_index3, c_index3) + CurlCurl(b_index3, d_index3) + CurlCurl(b_index3, e_index3))-1/((i-1)*dr)^2;
+            CurlCurl(b_index3,c_index3) = CurlCurl(b_index3,c_index3) + (i-1+1/2)/(i-1)/dr^2;
+            CurlCurl(b_index3,a_index3) = CurlCurl(b_index3,a_index3) + (i-1-1/2)/(i-1)/dr^2;
+            CurlCurl(b_index3,e_index3) = CurlCurl(b_index3,e_index3) + 1/dz^2;
+            CurlCurl(b_index3,d_index3) = CurlCurl(b_index3,d_index3) + 1/dz^2;
+            CurlCurl(b_index3,b_index3) = CurlCurl(b_index3,b_index3) + -((i-1+1/2)/(i-1)/dr^2 + (i-1-1/2)/(i-1)/dr^2 + 1/dz^2 + 1/dz^2)-1/((i-1)*dr)^2;
             % S(b_index3) = 0;
             
         end 
@@ -648,7 +652,7 @@ for i = 1 : rend
         if i == Nr
             S(b_index1) = 0;
             S(b_index2) = 0;
-            S(b_index3) = 0;
+            S(b_index3) = 1;
         end
     end
 end
